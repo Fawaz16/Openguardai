@@ -1,0 +1,168 @@
+# Open Guard AI
+
+**Repository:** `Fawaz16/Openguardai`
+**Architect:** Fawaz Rufai Kunle
+**Phase:** 1 of 4 — Research, Policy & Risk Foundation (**Live Now**)
+**Licence:** MIT
+
+---
+
+## 1. What This Is
+
+Open Guard AI is a **zero-trust reference architecture for AI in high-stakes operational environments**.
+
+It exists to settle one engineering question that most "AI for regulated industries" projects get wrong:
+
+> **A language model may suggest. It must never be the thing that decides.**
+
+The architecture enforces that separation structurally rather than by prompt instruction. Probabilistic components (LLMs, matchers, rankers) are confined to a *guidance plane* that holds no authority. Every outcome that carries consequence — safety, eligibility, money, legal standing, resource allocation — is gated by a *deterministic control plane* built from database constraints, explicit rule evaluation, and mandatory human sign-off.
+
+If the model is wrong, degraded, or adversarially manipulated, the guardrails still hold. That is the entire thesis.
+
+### What this is not
+
+- Not a diagnostic system.
+- Not a clinical decision support tool, prescribing engine, or medical device.
+- Not a replacement for an Electronic Patient Record (EPR), practice management system, or any system of record.
+- Not a product. It is an architecture, a policy standard, and a reference implementation you are expected to fork and adapt.
+
+---
+
+## 2. Architecture: Universal Core + Domain Packs
+
+```
+Fawaz16/Openguardai
+│
+├── UNIVERSAL GUARDED CORE  ── domain-agnostic, reusable
+│   ├── Deterministic Control Plane     (constraints, rules, capacity locks)
+│   ├── Probabilistic Guidance Plane    (LLM / matcher — zero authority)
+│   ├── Human-in-the-Loop Gate          (named accountable sign-off)
+│   ├── Tamper-Evident Audit Ledger     (append-only, SHA-256 hash-chained)
+│   └── Identity & Pseudonymisation     (Session_UUID boundary)
+│
+└── DOMAIN PACKS  ── thin, swappable, industry-specific
+    └── openguard-fasttrack-flow        (Domain Pack #1 — Urgent Care Throughput)
+```
+
+### 2.1 The Universal Guarded Core
+
+The Core is the part you keep. It is deliberately ignorant of any industry. It provides five primitives:
+
+| Primitive | Responsibility | Why it is in the Core |
+|---|---|---|
+| **Deterministic Control Plane** | Encodes hard constraints as schema-level and rule-level invariants that cannot be argued with at runtime. | Every regulated domain has rules that must not be probabilistic. |
+| **Probabilistic Guidance Plane** | Hosts the model. Produces *candidate* suggestions, confidence, and rationale. Writes nothing authoritative. | Isolating the model makes its failure survivable. |
+| **Human-in-the-Loop (HITL) Gate** | Binds every consequential action to an authenticated, licensed, named human decision. | Accountability cannot be delegated to software. |
+| **Tamper-Evident Audit Ledger** | Append-only event ledger with hash chaining; `UPDATE` and `DELETE` revoked at the database role level. | Regulators do not accept logs that the operator can rewrite. |
+| **Identity & Pseudonymisation Boundary** | Strips direct identifiers before any data crosses into the guidance plane. The model sees `Session_UUID`, never a person. | Data minimisation must be architectural, not procedural. |
+
+### 2.2 Domain Pack #1 — `openguard-fasttrack-flow`
+
+**Problem:** a patient who needs a 45-minute IV fluid infusion or a single-dose medication — a treatment whose pathway is already fully determined — can wait 8 to 12 hours in a UK urgent care queue, because that patient is queued behind undifferentiated demand and allocated a resource (a horizontal trolley bed) they never needed.
+
+**What the Domain Pack does:** it is **front-door middleware**. It structures arrival intake, runs a deterministic red-flag firewall, matches the presentation against a pre-approved local Standard Operating Procedure (SOP), and routes the patient to the correct *physical resource class* — a treatment chair rather than a bed — under capacity and staffing locks, with clinician sign-off before anything is actioned.
+
+**What the Domain Pack explicitly does not do:** diagnose, prescribe, triage-override, discharge, or act without a named clinician's signature. Scope boundaries and the full hazard analysis are in [docs/phase-1/02_POLICY_AUDIT_AND_RISK_FRAMEWORK.md](docs/phase-1/02_POLICY_AUDIT_AND_RISK_FRAMEWORK.md).
+
+**Target settings:** NHS Urgent Treatment Centres (UTCs), Same Day Emergency Care units, and independent GMC-licensed / CQC-registered private clinics.
+
+---
+
+## 3. Build-in-Public Roadmap
+
+This repository is built in the open, in sequence. Policy and risk analysis ship **before** code — deliberately. In a regulated domain, the guardrail specification is the requirements document.
+
+| Phase | Deliverable | Status |
+|---|---|---|
+| **Phase 1** | **Research, Policy & Risk Foundation** — root-cause analysis, global operational benchmarks, UK software gap analysis, KPI/telemetry definitions, six non-negotiable guardrail policies, UK regulatory alignment matrix, tamper-evident audit standard, formal risk register. | ✅ **Live Now** |
+| **Phase 2** | **Universal Guarded Core** — deterministic PostgreSQL schema with the guardrails expressed as constraints and triggers; append-only hash-chained audit ledger with verification job; policy evaluation engine; pseudonymisation boundary; `Session_UUID` lifecycle. | ⏳ Upcoming |
+| **Phase 3** | **Domain Pack #1 Reference Implementation** (`openguard-fasttrack-flow`) — structured intake, deterministic red-flag firewall, SOP matcher in the guidance plane, chair-capacity and nurse-ratio scheduler, HITL clinician sign-off console, live telemetry against the Phase 1 KPIs. | ⏳ Upcoming |
+| **Phase 4** | **Assurance & Adaptation** — adversarial evaluation harness (prompt injection, under-triage, drift), guardrail conformance test suite, DCB0129-aligned safety case template, and the Domain Pack authoring cookbook for Finance, Legal, Property and Logistics. | ⏳ Upcoming |
+
+### Phase 1 documents — live now
+
+- **[01 — Research & Data Analysis](docs/phase-1/01_RESEARCH_AND_DATA_ANALYSIS.md)**
+  Root-cause analysis of the 12-hour wait; operational benchmark models from the USA, Singapore and Denmark; UK existing-software gap table; five measurable telemetry KPIs.
+
+- **[02 — Policy Audit & Risk Framework](docs/phase-1/02_POLICY_AUDIT_AND_RISK_FRAMEWORK.md)**
+  Six non-negotiable guardrail policies; UK regulatory alignment matrix (DCB0129/DCB0160, CQC, GMC, MHRA SaMD, UK GDPR, Caldicott); tamper-evident audit standard; formal six-point risk and hazard register.
+
+---
+
+## 4. How to Use & Adapt This Repo
+
+### 4.1 If you want the architecture (most people)
+
+1. **Read `docs/phase-1/02` first, not the code.** The guardrail policies are the specification. Code that satisfies them is interchangeable; code that violates them is unusable regardless of quality.
+2. **Fork the repository.** Keep the Universal Guarded Core intact. The Core is the part that carries the safety properties.
+3. **Delete `openguard-fasttrack-flow`.** It is Domain Pack #1, not a dependency. Nothing in the Core imports from it.
+4. **Author your own Domain Pack.** A Domain Pack is four artefacts and nothing more:
+
+   | Artefact | What you supply |
+   |---|---|
+   | **Red-flag firewall rules** | The deterministic conditions that must stop the pipeline before any model is invoked. In clinical care: sepsis indicators. In lending: sanctions and affordability breaches. In legal: limitation deadlines and conflicts of interest. |
+   | **Approved procedure library** | Your pre-authorised SOPs. The model selects from this closed set; it never generates a new one. |
+   | **Capacity and resource model** | The finite resources you allocate and the ratio locks that protect them (chairs per nurse, caseload per solicitor, exposure per underwriter). |
+   | **HITL authority matrix** | Which authenticated, licensed role may sign off which action class — and what they are legally accountable for when they do. |
+
+5. **Run the Phase 4 conformance suite** (when published) against your Domain Pack before any live deployment. A Domain Pack that cannot pass the guardrail conformance tests is not a Domain Pack.
+
+### 4.2 Adaptation rule — the one that matters
+
+> **If adapting Open Guard AI to your industry requires you to relax a guardrail policy in `docs/phase-1/02`, you have mis-modelled your domain. Change the Domain Pack, never the Core.**
+
+Guardrails are allowed to be *stricter* in a derived implementation. They are never allowed to be looser.
+
+### 4.3 Mandatory conditions for any real-world deployment
+
+This repository is an architecture and a reference implementation. It is **not** certified, assured, or deployment-ready on its own. Before any use involving real people's data or care, the deploying organisation is responsible for:
+
+- Completing its own **DCB0160** clinical safety case with a named Clinical Safety Officer.
+- Confirming with the **MHRA** that its specific configuration remains outside the Software as a Medical Device boundary — or completing conformity assessment if it does not.
+- Completing a **Data Protection Impact Assessment** and Caldicott review.
+- Validating every SOP in its approved procedure library against local clinical governance.
+- Obtaining appropriate professional indemnity and regulatory sign-off (**CQC**, **GMC**, or sector equivalent).
+
+Nothing in this repository transfers clinical, legal, or regulatory liability away from the deploying organisation.
+
+---
+
+## 5. Repository Layout
+
+```
+.
+├── README.md
+├── .gitignore
+└── docs/
+    └── phase-1/
+        ├── 01_RESEARCH_AND_DATA_ANALYSIS.md
+        └── 02_POLICY_AUDIT_AND_RISK_FRAMEWORK.md
+```
+
+Phase 2 introduces `core/`. Phase 3 introduces `packs/openguard-fasttrack-flow/`. Phase 4 introduces `assurance/`.
+
+---
+
+## 6. Contributing
+
+Phase 1 is documentation, policy and risk analysis. The most valuable contributions at this stage are adversarial:
+
+- **Attack the risk register.** A hazard in `docs/phase-1/02` that is missing, under-rated, or inadequately mitigated is the highest-value issue you can open.
+- **Challenge the regulatory matrix.** If a control is mapped to the wrong standard, say so.
+- **Challenge the KPI definitions.** A metric that can be gamed without improving patient flow is a defect.
+
+Open an issue with the document and section referenced. Clinical, regulatory, and information-governance review is explicitly invited.
+
+---
+
+## 7. Licence & Attribution
+
+Released under the **MIT Licence**.
+
+```
+Copyright (c) 2026 Fawaz Rufai Kunle
+```
+
+Open Guard AI — architecture, guardrail policy standard, and Domain Pack specification — originated by **Fawaz Rufai Kunle**. Attribution is required under the terms of the MIT Licence; see [LICENSE](LICENSE).
+
+The MIT Licence grants permission to use, copy, modify and distribute this software. It grants **no** clinical, medical, legal, or regulatory warranty of any kind, and the limitation of liability in the licence text applies in full.

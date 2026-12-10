@@ -1,0 +1,63 @@
+# ---- Secrets & environment ----
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# ---- OS ----
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+desktop.ini
+
+# ---- Dependencies ----
+node_modules/
+jspm_packages/
+.pnp
+.pnp.js
+vendor/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# ---- Build output ----
+dist/
+build/
+out/
+.next/
+.nuxt/
+.cache/
+coverage/
+*.tsbuildinfo
+
+# ---- Logs ----
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ---- Editors & tooling ----
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.shared.json
+.idea/
+*.swp
+*.swo
+
+# ---- Local database & scratch ----
+*.sqlite
+*.sqlite3
+*.db
+/tmp/
+/scratch/
+
+# ---- Sibling project (tracked in its own repository) ----
+ecoglobe-live/
