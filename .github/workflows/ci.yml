@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+# Least privilege for GITHUB_TOKEN. This workflow only reads the repo: it never
+# pushes, comments or publishes. The trigger is `pull_request`, not
+# `pull_request_target`, so a fork's code runs without access to repo secrets.
+permissions:
+  contents: read
+
+jobs:
+  core:
+    name: guardrail tests (PostgreSQL ${{ matrix.pg }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # 14 is the floor the Core enforces in migration 001.
+        pg: ["14", "16", "17"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install PostgreSQL ${{ matrix.pg }}
+        run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y --no-install-recommends "postgresql-${{ matrix.pg }}"
+          echo "PG_BIN=/usr/lib/postgresql/${{ matrix.pg }}/bin" >> "$GITHUB_ENV"
+
+      - name: Guardrail test suite
+        # A throwaway cluster on a Unix socket, no TCP listener, synthetic data
+        # only. No secret, no network. If this ever needs one, something is wrong.
+        run: bash core/tests/run.sh
+
+  hygiene:
+    name: shell lint + secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: shellcheck
+        run: |
+          find core .githooks -type f \( -name '*.sh' -o -path '.githooks/*' \) -print0 \
+            | xargs -0 shellcheck --severity=warning
+
+      - name: Secret scan of every tracked file
+        # The pre-commit hook guards one clone; this guards the repository, so a
+        # commit made with --no-verify, or from a clone without the hook, is caught.
+        run: sh .githooks/pre-commit --all

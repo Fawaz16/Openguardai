@@ -1,0 +1,97 @@
+#!/bin/sh
+# Blocks secrets and real data from being committed. Enable once per clone:
+#
+#   git config core.hooksPath .githooks
+#
+#   sh .githooks/pre-commit --all    scan every tracked file (CI runs this)
+#
+# Bypass only when you are certain:  git commit --no-verify
+# CI runs the --all scan, so a bypass is still caught before merge.
+#
+# POSIX sh: no bashisms, so this works under dash as well as bash.
+# Adapted from the sentinel-audit hook.
+
+set -eu
+
+flag=$(mktemp)
+# shellcheck disable=SC2064
+trap "rm -f '$flag'" EXIT INT TERM
+
+if [ "${1:-}" = "--all" ]; then
+  list_files() { git ls-files --cached --others --exclude-standard; }
+  read_file() { cat -- "$1" 2>/dev/null || true; }
+else
+  list_files() { git diff --cached --name-only --diff-filter=ACM; }
+  # Read the STAGED blob, not the working tree, so content reverted on disk
+  # after `git add` cannot slip through.
+  read_file() { git show ":$1" 2>/dev/null || true; }
+fi
+
+block() {
+  echo "BLOCKED: $1"
+  echo blocked >>"$flag"
+}
+
+# git quotes paths containing newlines or other special characters (core.quotePath
+# is on by default), so newline-delimited reading is safe here.
+list_files | while IFS= read -r f; do
+  [ -n "$f" ] || continue
+
+  # 1. Files that must never be in the repository, whatever they contain.
+  case "$f" in
+    .env.example) ;;
+    .env|.env.*|*/.env|*/.env.*) block "$f is an env file." ;;
+    .pgpass|*/.pgpass)           block "$f is a PostgreSQL password file." ;;
+    *.dump|*.backup|*.sql.gz|*.pgdump|*/pg_dump*|pg_dump*)
+      block "$f looks like a database dump. Real data never enters this repository." ;;
+    *.pem|*.key|*.p12|*.pfx)     block "$f is a key or certificate file." ;;
+  esac
+
+  # This file names the patterns it hunts for, so skip scanning its content.
+  case "$f" in
+    .githooks/pre-commit) continue ;;
+  esac
+
+  # 2. Live credential shapes.
+  content=$(read_file "$f")
+  [ -n "$content" ] || continue
+
+  if printf '%s' "$content" | grep -qE 'sk-ant-[A-Za-z0-9_-]{20,}'; then
+    block "$f contains what looks like an Anthropic API key."
+  fi
+  if printf '%s' "$content" | grep -qE 'eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.'; then
+    block "$f contains what looks like a JWT."
+  fi
+  if printf '%s' "$content" | grep -qE 'AKIA[0-9A-Z]{16}'; then
+    block "$f contains what looks like an AWS access key id."
+  fi
+  if printf '%s' "$content" | grep -qE 'gh[pousr]_[A-Za-z0-9]{36,}'; then
+    block "$f contains what looks like a GitHub token."
+  fi
+  if printf '%s' "$content" | grep -q -- '-----BEGIN .*PRIVATE KEY-----'; then
+    block "$f contains a private key block."
+  fi
+
+  # 3. Database credentials: a connection URI carrying a password, or a password
+  #    being ASSIGNED a value. The Core's own tooling never needs either: it uses
+  #    Unix sockets and trust auth on a throwaway test cluster.
+  if printf '%s' "$content" | grep -qE 'postgres(ql)?://[^:/@[:space:]]+:[^@[:space:]]+@'; then
+    block "$f contains a PostgreSQL connection URI with an embedded password."
+  fi
+  if printf '%s' "$content" | grep -qE '(PGPASSWORD|DB_PASSWORD|POSTGRES_PASSWORD)[[:space:]]*[=:][[:space:]]*["'"'"']?[^[:space:]"'"'"'$]{6,}'; then
+    block "$f assigns a database password."
+  fi
+  if printf '%s' "$content" | grep -qiE "PASSWORD[[:space:]]+'[^']{6,}'"; then
+    block "$f sets a role password in SQL. Roles in this repository are NOLOGIN."
+  fi
+done
+
+# The loop body runs in a subshell (the right-hand side of a pipe), so the flag
+# file, not a shell variable, carries the verdict back out.
+if [ -s "$flag" ]; then
+  echo ""
+  echo "Aborted. Remove the secret or data, or bypass with --no-verify if this is a false positive."
+  exit 1
+fi
+
+exit 0

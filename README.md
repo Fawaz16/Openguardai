@@ -2,7 +2,7 @@
 
 **Repository:** `Fawaz16/Openguardai`
 **Architect:** Fawaz Rufai Kunle
-**Phase:** 1 of 4 — Research, Policy & Risk Foundation (**Live Now**)
+**Phase:** 2 of 4 — Universal Guarded Core (**Built & tested**) · Phase 1 Live
 **Licence:** MIT
 
 ---
@@ -75,9 +75,13 @@ This repository is built in the open, in sequence. Policy and risk analysis ship
 | Phase | Deliverable | Status |
 |---|---|---|
 | **Phase 1** | **Research, Policy & Risk Foundation** — root-cause analysis, global operational benchmarks, UK software gap analysis, KPI/telemetry definitions, six non-negotiable guardrail policies, UK regulatory alignment matrix, tamper-evident audit standard, formal risk register. | ✅ **Live Now** |
-| **Phase 2** | **Universal Guarded Core** — deterministic PostgreSQL schema with the guardrails expressed as constraints and triggers; append-only hash-chained audit ledger with verification job; policy evaluation engine; pseudonymisation boundary; `Session_UUID` lifecycle. | ⏳ Upcoming |
+| **Phase 2** | **Universal Guarded Core** — deterministic PostgreSQL schema with the guardrails expressed as constraints and triggers; append-only hash-chained audit ledger with verification job; policy evaluation engine; pseudonymisation boundary; `Session_UUID` lifecycle. | ✅ **Built & tested** |
 | **Phase 3** | **Domain Pack #1 Reference Implementation** (`openguard-fasttrack-flow`) — structured intake, deterministic red-flag firewall, SOP matcher in the guidance plane, chair-capacity and nurse-ratio scheduler, HITL clinician sign-off console, live telemetry against the Phase 1 KPIs. | ⏳ Upcoming |
 | **Phase 4** | **Assurance & Adaptation** — adversarial evaluation harness (prompt injection, under-triage, drift), guardrail conformance test suite, DCB0129-aligned safety case template, and the Domain Pack authoring cookbook for Finance, Legal, Property and Logistics. | ⏳ Upcoming |
+
+### Phase 2 — Universal Guarded Core, built
+
+- **[core/](core/README.md)** — the six guardrails and the tamper-evident audit standard implemented as PostgreSQL constraints, triggers and privilege boundaries, with an independent ledger verifier. 308 test assertions across 13 suites, including concurrency and tamper-detection tests. Run `core/tests/run.sh`. Security policy and the Phase 2 Sentinel audit: [SECURITY.md](SECURITY.md).
 
 ### Phase 1 documents — live now
 
@@ -132,26 +136,42 @@ Nothing in this repository transfers clinical, legal, or regulatory liability aw
 ```
 .
 ├── README.md
+├── SECURITY.md            how to run it safely, how to report, known limits, audit history
+├── CONTRIBUTING.md        the invariants a contribution must keep
 ├── .gitignore
-└── docs/
-    └── phase-1/
-        ├── 01_RESEARCH_AND_DATA_ANALYSIS.md
-        └── 02_POLICY_AUDIT_AND_RISK_FRAMEWORK.md
+├── .githooks/pre-commit   blocks secrets, keys and database dumps (enable: git config core.hooksPath .githooks)
+├── .github/workflows/     CI: guardrail suite on PostgreSQL 14/16/17, shellcheck, secret scan (read-only token)
+├── docs/
+│   └── phase-1/
+│       ├── 01_RESEARCH_AND_DATA_ANALYSIS.md
+│       └── 02_POLICY_AUDIT_AND_RISK_FRAMEWORK.md
+└── core/                  ← Universal Guarded Core (Phase 2)
+    ├── README.md          guardrail-by-guardrail enforcement map, limits, exit criteria
+    ├── migrate.sh         forward-only, checksum-tracked migration runner
+    ├── migrations/        the deterministic control plane: ledger, governance, identity,
+    │                      firewall, guidance surface, sign-off, capacity, KPIs
+    ├── roles/             six NOLOGIN roles + the entire privilege surface in one file
+    ├── audit/             independent ledger verifier, anchoring, scheduled verification job
+    └── tests/             guardrail, concurrency and tamper-detection suites
 ```
 
-Phase 2 introduces `core/`. Phase 3 introduces `packs/openguard-fasttrack-flow/`. Phase 4 introduces `assurance/`.
+See [core/README.md](core/README.md) for the Core's scope boundary, its traceability back to the Phase 1 guardrail policies, and the Phase 2 exit criteria.
+
+Phase 3 introduces `packs/openguard-fasttrack-flow/`. Phase 4 introduces `assurance/`.
 
 ---
 
 ## 6. Contributing
 
-Phase 1 is documentation, policy and risk analysis. The most valuable contributions at this stage are adversarial:
+Read [CONTRIBUTING.md](CONTRIBUTING.md) first: it lists the invariants a change must keep. The short version: every guardrail is enforced in the database or a deterministic rule engine, never in a prompt, and every security claim comes with a test that fails when the control is removed.
 
-- **Attack the risk register.** A hazard in `docs/phase-1/02` that is missing, under-rated, or inadequately mitigated is the highest-value issue you can open.
-- **Challenge the regulatory matrix.** If a control is mapped to the wrong standard, say so.
-- **Challenge the KPI definitions.** A metric that can be gamed without improving patient flow is a defect.
+The most valuable contributions are adversarial:
 
-Open an issue with the document and section referenced. Clinical, regulatory, and information-governance review is explicitly invited.
+- **Break a guardrail.** A failing test that makes the Core accept something it must refuse is the best contribution there is. Open it publicly; see [SECURITY.md](SECURITY.md).
+- **Attack the risk register.** A hazard in `docs/phase-1/02` that is missing, under-rated, or inadequately mitigated.
+- **Challenge the regulatory matrix and the KPIs.** A control mapped to the wrong standard, or a metric that can be gamed without improving patient flow, is a defect.
+
+A vulnerability in the software itself (rather than a guardrail bypass) goes through the private channel in [SECURITY.md](SECURITY.md). Clinical, regulatory, and information-governance review is explicitly invited.
 
 ---
 
