@@ -2,7 +2,7 @@
 
 **Repository:** `Fawaz16/Openguardai`
 **Architect:** Fawaz Rufai Kunle
-**Phase:** 2 of 4 — Universal Guarded Core (**Built & tested**) · Phase 1 Live
+**Phase:** 3 of 4 — Domain Pack #1 (**In progress**) · Phase 2 Built & tested · Phase 1 Live
 **Licence:** MIT
 
 ---
@@ -76,7 +76,7 @@ This repository is built in the open, in sequence. Policy and risk analysis ship
 |---|---|---|
 | **Phase 1** | **Research, Policy & Risk Foundation** — root-cause analysis, global operational benchmarks, UK software gap analysis, KPI/telemetry definitions, six non-negotiable guardrail policies, UK regulatory alignment matrix, tamper-evident audit standard, formal risk register. | ✅ **Live Now** |
 | **Phase 2** | **Universal Guarded Core** — deterministic PostgreSQL schema with the guardrails expressed as constraints and triggers; append-only hash-chained audit ledger with verification job; policy evaluation engine; pseudonymisation boundary; `Session_UUID` lifecycle. | ✅ **Built & tested** |
-| **Phase 3** | **Domain Pack #1 Reference Implementation** (`openguard-fasttrack-flow`) — structured intake, deterministic red-flag firewall, SOP matcher in the guidance plane, chair-capacity and nurse-ratio scheduler, HITL clinician sign-off console, live telemetry against the Phase 1 KPIs. | ⏳ Upcoming |
+| **Phase 3** | **Domain Pack #1 Reference Implementation** (`openguard-fasttrack-flow`) — structured intake, deterministic red-flag firewall, SOP matcher in the guidance plane, chair-capacity and nurse-ratio scheduler, HITL clinician sign-off console, live telemetry against the Phase 1 KPIs. | 🚧 **In progress** — artefacts and conformance suite built; placeholder content only |
 | **Phase 4** | **Assurance & Adaptation** — adversarial evaluation harness (prompt injection, under-triage, drift), guardrail conformance test suite, DCB0129-aligned safety case template, and the Domain Pack authoring cookbook for Finance, Legal, Property and Logistics. | ⏳ Upcoming |
 
 ### Phase 2 — Universal Guarded Core, built
@@ -153,11 +153,17 @@ Nothing in this repository transfers clinical, legal, or regulatory liability aw
     ├── roles/             six NOLOGIN roles + the entire privilege surface in one file
     ├── audit/             independent ledger verifier, anchoring, scheduled verification job
     └── tests/             guardrail, concurrency and tamper-detection suites
+packs/
+└── openguard-fasttrack-flow/   Domain Pack #1: artefacts (placeholder content) and conformance
 ```
 
 See [core/README.md](core/README.md) for the Core's scope boundary, its traceability back to the Phase 1 guardrail policies, and the Phase 2 exit criteria.
 
-Phase 3 introduces `packs/openguard-fasttrack-flow/`. Phase 4 introduces `assurance/`.
+### Domain Pack #1 — in progress
+
+- **[packs/openguard-fasttrack-flow/](packs/openguard-fasttrack-flow/README.md)** — the four pack artefacts (GRD-06 rule 2) and the conformance suite, which includes the 100% block-rate gate. All clinical content is placeholder. Run `packs/openguard-fasttrack-flow/conformance/run.sh`.
+
+Phase 4 introduces `assurance/`.
 
 ---
 
