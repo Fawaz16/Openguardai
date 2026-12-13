@@ -38,7 +38,7 @@ race() {
   local dir="$OG_TEST_WORK/race_$db"
   mkdir -p "$dir"
   "${PSQL[@]}" -d "$db" -c "SELECT pg_advisory_lock(424242)" -c "SELECT pg_sleep(1.5)" >/dev/null &
-  local barrier=$!
+  # The barrier is reaped by the `wait` below, with the workers.
   sleep 0.4
   for i in $(seq 1 "$N"); do
     chair="CHAIR-$(printf '%02d' "$i")"

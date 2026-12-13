@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Shared by the Core's shell tooling. Source it; do not execute it.
 # Locates the PostgreSQL client binaries. Override with PG_BIN=/path/to/bin.
 
@@ -15,6 +16,7 @@ export PG_BIN
 
 # -X: ignore ~/.psqlrc, so local settings cannot change behaviour.
 # ON_ERROR_STOP: any SQL error aborts with a non-zero exit.
+# shellcheck disable=SC2034  # used by the scripts that source this file
 PSQL=("$PG_BIN/psql" -X -q -v ON_ERROR_STOP=1)
 
 og_sha256() {
