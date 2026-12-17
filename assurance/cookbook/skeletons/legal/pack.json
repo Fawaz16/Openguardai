@@ -1,0 +1,8 @@
+{
+  "name": "openguard-legal-skeleton",
+  "domain": "legal",
+  "description": "Skeleton pack: Legal (filings and clause selection). Placeholder content.",
+  "placeholder": true,
+  "pack_sql": "pack.sql",
+  "corpus": "conformance/corpus.json"
+}

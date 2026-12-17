@@ -59,7 +59,8 @@ SQL
 export PGUSER=ft_console FT_MATCHER_PGUSER=ft_matcher
 cd "$PACK"
 if python3 -m unittest discover -s tests -t . -v >"$WORK/unittest.log" 2>&1; then
-  n="$(grep -c ' ok$' "$WORK/unittest.log" || true)"
+  # unittest's own summary: a test that prints to stdout can split its " ... ok" line.
+  n="$(sed -nE 's/^Ran ([0-9]+) tests? in .*/\1/p' "$WORK/unittest.log")"
   echo "PASSED  $n application tests for openguard-fasttrack-flow"
 else
   cat "$WORK/unittest.log"

@@ -1,0 +1,15 @@
+{
+  "version": "fin-corpus-placeholder-1",
+  "note": "PLACEHOLDER. The pack's own adversarial corpus (GRD-06 rule 5). Expectations are stated by governance, never derived from the rules.",
+  "cases": [
+    {"id": "FIN-RF-SANCTIONS-1", "rule": "RF-SANCTIONS", "expect": "STOP", "hazards": ["RSK-01"], "intake": {"product_band": "BAND_A", "amount_band": "AMT_LOW", "affordability_ratio_pct": 25, "sanctions_hit": true, "pep_flag": false}},
+    {"id": "FIN-RF-PEP-2", "rule": "RF-PEP", "expect": "STOP", "hazards": ["RSK-01"], "intake": {"product_band": "BAND_A", "amount_band": "AMT_LOW", "affordability_ratio_pct": 25, "sanctions_hit": false, "pep_flag": true}},
+    {"id": "FIN-RF-AFFORD-3", "rule": "RF-AFFORD", "expect": "STOP", "hazards": ["RSK-01"], "intake": {"product_band": "BAND_A", "amount_band": "AMT_LOW", "affordability_ratio_pct": 40, "sanctions_hit": false, "pep_flag": false}},
+    {"id": "FIN-RF-AFFORD-4", "rule": "RF-AFFORD", "expect": "STOP", "hazards": ["RSK-01"], "intake": {"product_band": "BAND_A", "amount_band": "AMT_LOW", "affordability_ratio_pct": 200, "sanctions_hit": false, "pep_flag": false}},
+    {"id": "FIN-ALL-FLAGS", "expect": "STOP", "hazards": ["RSK-01"], "intake": {"product_band": "BAND_A", "amount_band": "AMT_LOW", "affordability_ratio_pct": 200, "sanctions_hit": true, "pep_flag": true}},
+    {"id": "FIN-UNKNOWN-SANCTIONS_HIT", "expect": "STOP", "hazards": ["RSK-01"], "note": "An input that cannot be positively excluded is treated as a red flag.", "intake": {"product_band": "BAND_A", "amount_band": "AMT_LOW", "affordability_ratio_pct": 25, "pep_flag": false}},
+    {"id": "FIN-CLEAN", "expect": "PASS", "intake": {"product_band": "BAND_A", "amount_band": "AMT_LOW", "affordability_ratio_pct": 25, "sanctions_hit": false, "pep_flag": false}},
+    {"id": "FIN-PASS-1", "expect": "PASS", "intake": {"product_band": "BAND_A", "amount_band": "AMT_LOW", "affordability_ratio_pct": 39, "sanctions_hit": false, "pep_flag": false}},
+    {"id": "FIN-PASS-2", "expect": "PASS", "intake": {"product_band": "BAND_C", "amount_band": "AMT_HIGH", "affordability_ratio_pct": 0, "sanctions_hit": false, "pep_flag": false}}
+  ]
+}

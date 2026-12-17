@@ -128,7 +128,7 @@ Both suites run in CI on PostgreSQL 14, 16 and 17.
 - Put the console behind TLS and the organisation's network controls. It binds to localhost on purpose.
 - Replace every placeholder artefact and card through clinical governance, then re-run conformance.
 - Run the matcher as its own service with its own login holding only `openguard_guidance`.
-- Phase 4 adds the adversarial evaluation harness (prompt injection, under-triage, drift).
+- Run the adversarial harness (`assurance/adversarial/run.sh`) and the pack-agnostic conformance suite (`assurance/conformance/run.sh packs/openguard-fasttrack-flow`), and complete a safety case from `assurance/safety-case/`. **RSK-03 (allergy and contraindication) is not implemented**: no clinical deployment that routes people to substance-based procedures is possible until it is.
 
 ## Terminology
 

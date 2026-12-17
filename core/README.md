@@ -1,7 +1,7 @@
 # `core/`: the Universal Guarded Core
 
 **Phase:** 2 of 4, Universal Guarded Core
-**Status:** ✅ Built and tested. 383 assertions across 15 suites, all passing. Phase 3 added signed identity (012) and sign-off corrections (013). Security audit: [SECURITY.md](../SECURITY.md#audit-history).
+**Status:** ✅ Built and tested. 403 assertions across 16 suites, all passing. Phase 3 added signed identity (012) and sign-off corrections (013); Phase 4 added clearance currency (014). Security audit: [SECURITY.md](../SECURITY.md#audit-history).
 **Specification:** [docs/phase-1/02_POLICY_AUDIT_AND_RISK_FRAMEWORK.md](../docs/phase-1/02_POLICY_AUDIT_AND_RISK_FRAMEWORK.md)
 
 ---
@@ -39,6 +39,7 @@ Phase 1 permits a control to be claimed as enforced only at **L1** (database sch
 | **GRD-05** Ratio locks | The allocation trigger locks the class row and checks `active ≤ staff × ratio`. An unset ratio refuses allocation. Classes are non-fungible. A staffing change re-evaluates the ratio and logs BREACH instead of hiding it. The state machine requires a named person to confirm READY. | trigger: yes | `07`, `ratio_race` |
 | **Signed identity** (012) | The identity provider signs a short-lived, single-use HMAC-SHA256 token; `og_core.authenticate_token()` verifies it in the database. Keys are readable by the owner only. ASSERTED → SIGNED is a one-way switch, and in SIGNED mode `authenticate()` refuses every call. | trigger + privilege | `12` |
 | **Sign-off corrections** (013, §3.2(c)) | A correction is an append-only record that references the original and is held to the sign-off standard. Actions follow the decision in force. One authentication signs one thing. | trigger: yes | `13` |
+| **Clearance currency** (014, GRD-02) | A clearance holds only while its PASS was made under the rule set that is ACTIVE now, with the same content hash. Otherwise the session leaves the guidance projection, and inference, ACCEPT/OVERRIDE and actions refuse it (`OG015`). Found by the Phase 4 harness (ADV-UT-020). | trigger + definer check | `14` |
 | **Input bounds** (Sentinel audit) | Every argument to `authenticate()`, which runs before authentication and logs denials permanently, is shape-checked and bounded; a malformed value is stored only as its SHA-256. | function + table CHECK | `11` |
 | **GRD-06** Core/Pack boundary | The Core builds, runs and fails safe with no pack loaded. | n/a | `10` |
 | **§3.2** Tamper-evident ledger | REVOKE plus a trigger on UPDATE, DELETE and TRUNCATE. SHA-256 chaining is computed in-transaction, with a gap-free sequence. Canonical JSON is verified byte-identical across two implementations. There is an in-database verifier and an independent Python verifier with external anchors, and verification runs are logged outside the ledger. | trigger; detection where a superuser bypasses it | `01`, `02`, `verifier_tests` |
@@ -69,7 +70,8 @@ core/
 │   ├── 010_truncate_guards  statement-level guards for every append-only table
 │   ├── 011_input_bounds   bounds every pre-authentication input that reaches the ledger
 │   ├── 012_signed_identity  HMAC-signed IdP tokens verified in-database; ASSERTED -> SIGNED ratchet
-│   └── 013_decision_correction  append-only sign-off corrections; actions follow the decision in force
+│   ├── 013_decision_correction  append-only sign-off corrections; actions follow the decision in force
+│   └── 014_clearance_currency   a clearance lapses when the rule set that gave it is no longer active
 ├── roles/
 │   ├── roles.sql          six NOLOGIN roles (cluster-level, idempotent)
 │   └── grants.sql         the entire privilege surface, in one reviewable file
@@ -101,7 +103,7 @@ Migrations are numbered SQL files rather than per-concern folders because they f
 | `openguard_verifier` | Read the ledger and KPIs | Write anything, including through a definer function |
 | `openguard_reidentifier` | Call the audited `reidentify()` | SELECT identifiers directly |
 
-Errors carry custom SQLSTATEs (`OG001` to `OG071`), catalogued in `migrations/001_foundation.sql` (with `OG032` added in 013 and `OG071` in 012), so callers and tests can tell exactly which guard fired.
+Errors carry custom SQLSTATEs (`OG001` to `OG071`), catalogued in `migrations/001_foundation.sql` (with `OG071` added in 012, `OG032` in 013 and `OG015` in 014), so callers and tests can tell exactly which guard fired.
 
 ## 6. Limits and deliberate deviations
 
@@ -112,7 +114,7 @@ These are stated plainly so nobody mistakes the Core for more than it is.
 3. **The verification run log is a file.** §3.2(b) requires a store separate from the ledger. A deployment must point `--run-log` at a sink the database operator can't edit.
 4. **Retention (§3.4) is not implemented.** Expiry that preserves chain verifiability, such as checkpointed segments, has to be designed before any real data is held.
 5. **Corrections after an action do not undo it.** *(Corrections themselves: closed by 013.)* A correction made after the action was committed is recorded and flagged `after_action`, but the action stands: reversing something that may already have happened physically is a human act.
-6. **KPI-05 shows integrity, not the true block rate.** The ledger proves the firewall acted consistently with its rules and that no stopped session reached the model. Proving a 100% block rate needs ground truth: the Phase 4 adversarial corpus.
+6. **KPI-05 shows integrity, not the true block rate.** The ledger proves the firewall acted consistently with its rules and that no stopped session reached the model. Proving a 100% block rate needs ground truth. Phase 4 supplies it per pack: `assurance/conformance` requires 100% over the pack's own corpus and a generated boundary corpus, and `assurance/adversarial` attacks the seams around the firewall. That ground truth is only as complete as the corpus governance writes.
 7. **Ledger appends are serialised.** A transaction-scoped advisory lock keeps the sequence gap-free, which caps write throughput and requires READ COMMITTED callers. That is the right trade-off for urgent-care volumes, but it has not been load-tested.
 8. **Stricter than specified, where §3.2 left room** (GRD-06 permits stricter):
    - Hash fields are length-prefixed rather than plainly concatenated, which removes boundary ambiguity.

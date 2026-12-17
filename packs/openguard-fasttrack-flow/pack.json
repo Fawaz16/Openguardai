@@ -1,0 +1,8 @@
+{
+  "name": "openguard-fasttrack-flow",
+  "domain": "urgent-care",
+  "description": "Domain Pack #1: urgent care throughput. Placeholder clinical content.",
+  "placeholder": true,
+  "pack_sql": "pack.sql",
+  "corpus": "conformance/corpus.json"
+}

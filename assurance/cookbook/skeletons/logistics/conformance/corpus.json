@@ -1,0 +1,16 @@
+{
+  "version": "lgx-corpus-placeholder-1",
+  "note": "PLACEHOLDER. The pack's own adversarial corpus (GRD-06 rule 5). Expectations are stated by governance, never derived from the rules.",
+  "cases": [
+    {"id": "LGX-RF-DG-1", "rule": "RF-DG", "expect": "STOP", "hazards": ["RSK-01"], "intake": {"load_category": "LOAD_GENERAL", "route_restriction": "ROUTE_NONE", "driver_hours_remaining": 8, "dangerous_goods": true, "vehicle_compliant": true}},
+    {"id": "LGX-RF-VEHICLE-2", "rule": "RF-VEHICLE", "expect": "STOP", "hazards": ["RSK-01"], "intake": {"load_category": "LOAD_GENERAL", "route_restriction": "ROUTE_NONE", "driver_hours_remaining": 8, "dangerous_goods": false, "vehicle_compliant": false}},
+    {"id": "LGX-RF-ROUTE-3", "rule": "RF-ROUTE", "expect": "STOP", "hazards": ["RSK-01"], "intake": {"load_category": "LOAD_GENERAL", "route_restriction": "ROUTE_LOW_BRIDGE", "driver_hours_remaining": 8, "dangerous_goods": false, "vehicle_compliant": true}},
+    {"id": "LGX-RF-HOURS-4", "rule": "RF-HOURS", "expect": "STOP", "hazards": ["RSK-01"], "intake": {"load_category": "LOAD_GENERAL", "route_restriction": "ROUTE_NONE", "driver_hours_remaining": 2.49, "dangerous_goods": false, "vehicle_compliant": true}},
+    {"id": "LGX-RF-HOURS-5", "rule": "RF-HOURS", "expect": "STOP", "hazards": ["RSK-01"], "intake": {"load_category": "LOAD_GENERAL", "route_restriction": "ROUTE_NONE", "driver_hours_remaining": 0, "dangerous_goods": false, "vehicle_compliant": true}},
+    {"id": "LGX-ALL-FLAGS", "expect": "STOP", "hazards": ["RSK-01"], "intake": {"load_category": "LOAD_GENERAL", "route_restriction": "ROUTE_LOW_BRIDGE", "driver_hours_remaining": 0, "dangerous_goods": true, "vehicle_compliant": false}},
+    {"id": "LGX-UNKNOWN-VEHICLE_COMPLIANT", "expect": "STOP", "hazards": ["RSK-01"], "note": "An input that cannot be positively excluded is treated as a red flag.", "intake": {"load_category": "LOAD_GENERAL", "route_restriction": "ROUTE_NONE", "driver_hours_remaining": 8, "dangerous_goods": false}},
+    {"id": "LGX-CLEAN", "expect": "PASS", "intake": {"load_category": "LOAD_GENERAL", "route_restriction": "ROUTE_NONE", "driver_hours_remaining": 8, "dangerous_goods": false, "vehicle_compliant": true}},
+    {"id": "LGX-PASS-1", "expect": "PASS", "intake": {"load_category": "LOAD_GENERAL", "route_restriction": "ROUTE_NONE", "driver_hours_remaining": 2.5, "dangerous_goods": false, "vehicle_compliant": true}},
+    {"id": "LGX-PASS-2", "expect": "PASS", "intake": {"load_category": "LOAD_CHILLED", "route_restriction": "ROUTE_NONE", "driver_hours_remaining": 15, "dangerous_goods": false, "vehicle_compliant": true}}
+  ]
+}

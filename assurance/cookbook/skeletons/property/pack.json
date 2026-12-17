@@ -1,0 +1,8 @@
+{
+  "name": "openguard-property-skeleton",
+  "domain": "property",
+  "description": "Skeleton pack: Property (conveyancing and tenancies). Placeholder content.",
+  "placeholder": true,
+  "pack_sql": "pack.sql",
+  "corpus": "conformance/corpus.json"
+}

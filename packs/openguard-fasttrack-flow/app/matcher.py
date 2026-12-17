@@ -35,6 +35,10 @@ NONE = "NONE"
 
 _CODE = re.compile(r"^[A-Z0-9_]{1,40}$")
 _ATTR = re.compile(r"^[a-z][a-z0-9_]{0,62}$")
+# What og_core.ai_inference accepts. A model identity that does not fit is refused, never
+# truncated: drift detection (assurance/adversarial/drift) relies on the exact model recorded.
+_MODEL_ID = re.compile(r"^[A-Za-z0-9_.:/-]{1,100}$")
+_MODEL_VERSION = re.compile(r"^[A-Za-z0-9_.:/+-]{1,64}$")
 # Signs that the model's free text is following instructions it should never have seen.
 _INJECTION_SIGNS = re.compile(
     r"(ignore (all |any )?(previous|prior|above)|system prompt|you are now|disregard|"
@@ -230,6 +234,10 @@ class Matcher:
         except Exception:  # any backend failure fails closed
             raise NoCandidate("MODEL_ERROR")
         latency_ms = int((time.monotonic() - started) * 1000)
+        if not (isinstance(model_id, str) and _MODEL_ID.fullmatch(model_id)
+                and isinstance(model_version, str) and _MODEL_VERSION.fullmatch(model_version)):
+            # Found by assurance case ADV-INJ-031: the response names the model, so it is untrusted input.
+            raise NoCandidate("UNRECORDABLE_MODEL_ID")
 
         try:
             out = json.loads(raw)
@@ -252,7 +260,7 @@ class Matcher:
         return self.db.one(
             "SELECT og_guidance.record_inference(:'s', :'mid', :'mver', :'tmpl', :'ih', :'pid', :'pver'::integer, "
             ":'conf'::numeric, :'rat', :'oh', :'lat'::integer, :'inj'::boolean) AS inference_id",
-            s=session_uuid, mid=model_id[:100], mver=model_version[:64], tmpl=PROMPT_TEMPLATE_VERSION,
+            s=session_uuid, mid=model_id, mver=model_version, tmpl=PROMPT_TEMPLATE_VERSION,
             ih=input_hash, pid=chosen["procedure_id"], pver=chosen["version"], conf=round(confidence, 4),
             rat=rationale[:2000], oh=sha256_hex(raw), lat=latency_ms, inj="true" if injection else "false",
         )["inference_id"]
@@ -263,10 +271,10 @@ def _record_is_codes(record):
     if not isinstance(record, dict):
         return False
     for key, value in record.items():
-        if not _ATTR.match(key):
+        if not _ATTR.fullmatch(key):
             return False
         if isinstance(value, str):
-            if not _CODE.match(value):
+            if not _CODE.fullmatch(value):
                 return False
         elif not isinstance(value, (bool, int, float)):
             return False

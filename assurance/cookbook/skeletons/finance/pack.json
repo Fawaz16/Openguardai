@@ -1,0 +1,8 @@
+{
+  "name": "openguard-finance-skeleton",
+  "domain": "finance",
+  "description": "Skeleton pack: Finance (lending decisions). Placeholder content.",
+  "placeholder": true,
+  "pack_sql": "pack.sql",
+  "corpus": "conformance/corpus.json"
+}

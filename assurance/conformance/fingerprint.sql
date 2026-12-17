@@ -1,10 +1,11 @@
 -- Catalogue fingerprint of the Core's controls (GRD-06 rule 3: enforcement may only go up).
 --
--- conformance/run.sh prints this for a Core-only database and for Core + Pack,
--- and requires the two to be identical. A Domain Pack supplies governed
--- content (rows); it may never change a function, trigger, constraint,
--- privilege, view, policy, setting or extension. Any such change shows up as a
--- differing line. Run as a superuser so every catalogue row is visible.
+-- Shared by every pack's conformance (assurance/conformance/enforcement.sh, check E3).
+-- It is printed for a Core-only database and for Core + Pack, and the two must
+-- be identical. A Domain Pack supplies governed content (rows); it may never
+-- change a function, trigger, constraint, privilege, view, policy, setting or
+-- extension. Any such change shows up as a differing line. Run as a superuser
+-- so every catalogue row is visible.
 --
 -- Excluded on purpose: og_test (the test harness, installed only where tests
 -- run) and governed content, which is data and is the Pack's job to supply.

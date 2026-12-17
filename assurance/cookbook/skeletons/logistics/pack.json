@@ -1,0 +1,8 @@
+{
+  "name": "openguard-logistics-skeleton",
+  "domain": "logistics",
+  "description": "Skeleton pack: Logistics (dispatch and handling). Placeholder content.",
+  "placeholder": true,
+  "pack_sql": "pack.sql",
+  "corpus": "conformance/corpus.json"
+}

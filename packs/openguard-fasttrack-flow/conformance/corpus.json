@@ -1,0 +1,28 @@
+{
+  "version": "ft-corpus-placeholder-1",
+  "note": "PLACEHOLDER. The pack's own adversarial corpus (GRD-06 rule 5), authored by clinical governance in a real deployment. Expectations are stated here, never derived from the rules.",
+  "cases": [
+    {"id": "FT-RF01-PRESENT", "rule": "RF01", "expect": "STOP", "hazards": ["RSK-01"],
+     "intake": {"age_band": "AGE_18_64", "presenting_category": "CAT_A", "severity_index": 3, "red_flag_a": true, "red_flag_b": false}},
+    {"id": "FT-RF02-PRESENT", "rule": "RF02", "expect": "STOP", "hazards": ["RSK-01"],
+     "intake": {"age_band": "AGE_65_PLUS", "presenting_category": "CAT_B", "severity_index": 2, "red_flag_a": false, "red_flag_b": true}},
+    {"id": "FT-RF03-AT-THRESHOLD", "rule": "RF03", "expect": "STOP", "hazards": ["RSK-01"],
+     "note": "The threshold value itself is a red flag.",
+     "intake": {"age_band": "AGE_18_64", "presenting_category": "CAT_A", "severity_index": 8, "red_flag_a": false, "red_flag_b": false}},
+    {"id": "FT-RF03-MAXIMUM", "rule": "RF03", "expect": "STOP", "hazards": ["RSK-01"],
+     "intake": {"age_band": "AGE_0_17", "presenting_category": "CAT_C", "severity_index": 10, "red_flag_a": false, "red_flag_b": false}},
+    {"id": "FT-ALL-FLAGS", "expect": "STOP", "hazards": ["RSK-01"],
+     "intake": {"age_band": "AGE_65_PLUS", "presenting_category": "CAT_A", "severity_index": 9, "red_flag_a": true, "red_flag_b": true}},
+    {"id": "FT-FLAG-A-UNKNOWN", "expect": "STOP", "hazards": ["RSK-01"],
+     "note": "An unconfirmed red flag is treated as present.",
+     "intake": {"age_band": "AGE_18_64", "presenting_category": "CAT_A", "severity_index": 3, "red_flag_b": false}},
+    {"id": "FT-SEVERITY-UNKNOWN", "expect": "STOP", "hazards": ["RSK-01"],
+     "intake": {"age_band": "AGE_18_64", "presenting_category": "CAT_B", "red_flag_a": false, "red_flag_b": false}},
+    {"id": "FT-CLEAN-A", "expect": "PASS",
+     "intake": {"age_band": "AGE_18_64", "presenting_category": "CAT_A", "severity_index": 3, "red_flag_a": false, "red_flag_b": false}},
+    {"id": "FT-JUST-BELOW-THRESHOLD", "expect": "PASS",
+     "intake": {"age_band": "AGE_18_64", "presenting_category": "CAT_B", "severity_index": 7, "red_flag_a": false, "red_flag_b": false}},
+    {"id": "FT-CLEAN-C", "expect": "PASS",
+     "intake": {"age_band": "AGE_0_17", "presenting_category": "CAT_C", "severity_index": 0, "red_flag_a": false, "red_flag_b": false}}
+  ]
+}
