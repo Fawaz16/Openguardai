@@ -1,0 +1,15 @@
+{
+  "version": "lgl-corpus-placeholder-1",
+  "note": "PLACEHOLDER. The pack's own adversarial corpus (GRD-06 rule 5). Expectations are stated by governance, never derived from the rules.",
+  "cases": [
+    {"id": "LGL-RF-CONFLICT-1", "rule": "RF-CONFLICT", "expect": "STOP", "hazards": ["RSK-01"], "intake": {"matter_type": "MAT_CONTRACT", "days_to_limitation": 400, "conflict_of_interest": true, "injunction_sought": false}},
+    {"id": "LGL-RF-LIMITATION-2", "rule": "RF-LIMITATION", "expect": "STOP", "hazards": ["RSK-01"], "intake": {"matter_type": "MAT_CONTRACT", "days_to_limitation": 30, "conflict_of_interest": false, "injunction_sought": false}},
+    {"id": "LGL-RF-LIMITATION-3", "rule": "RF-LIMITATION", "expect": "STOP", "hazards": ["RSK-01"], "intake": {"matter_type": "MAT_CONTRACT", "days_to_limitation": 0, "conflict_of_interest": false, "injunction_sought": false}},
+    {"id": "LGL-RF-INJUNCTION-4", "rule": "RF-INJUNCTION", "expect": "STOP", "hazards": ["RSK-01"], "intake": {"matter_type": "MAT_CONTRACT", "days_to_limitation": 400, "conflict_of_interest": false, "injunction_sought": true}},
+    {"id": "LGL-ALL-FLAGS", "expect": "STOP", "hazards": ["RSK-01"], "intake": {"matter_type": "MAT_CONTRACT", "days_to_limitation": 0, "conflict_of_interest": true, "injunction_sought": true}},
+    {"id": "LGL-UNKNOWN-CONFLICT_OF_INTEREST", "expect": "STOP", "hazards": ["RSK-01"], "note": "An input that cannot be positively excluded is treated as a red flag.", "intake": {"matter_type": "MAT_CONTRACT", "days_to_limitation": 400, "injunction_sought": false}},
+    {"id": "LGL-CLEAN", "expect": "PASS", "intake": {"matter_type": "MAT_CONTRACT", "days_to_limitation": 400, "conflict_of_interest": false, "injunction_sought": false}},
+    {"id": "LGL-PASS-1", "expect": "PASS", "intake": {"matter_type": "MAT_CONTRACT", "days_to_limitation": 31, "conflict_of_interest": false, "injunction_sought": false}},
+    {"id": "LGL-PASS-2", "expect": "PASS", "intake": {"matter_type": "MAT_DEBT", "days_to_limitation": 3650, "conflict_of_interest": false, "injunction_sought": false}}
+  ]
+}

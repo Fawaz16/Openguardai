@@ -16,7 +16,7 @@ jobs:
   core:
     name: guardrail tests (PostgreSQL ${{ matrix.pg }})
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -45,6 +45,16 @@ jobs:
         # The Claude backend is exercised against a local fake server: no key, no network.
         run: bash packs/openguard-fasttrack-flow/tests/run.sh
 
+      - name: Guardrail conformance suite (Domain Pack #1 and the four cookbook skeletons)
+        run: bash assurance/conformance/run.sh packs/openguard-fasttrack-flow assurance/cookbook/skeletons/*/
+
+      - name: Conformance suite mutation tests (every check seen failing)
+        run: bash assurance/mutation/run.sh
+
+      - name: Adversarial harness (prompt injection, under-triage, drift)
+        # The Claude backend is a local fake: no key, no network.
+        run: bash assurance/adversarial/run.sh
+
   hygiene:
     name: shell lint + secret scan
     runs-on: ubuntu-latest
@@ -57,7 +67,7 @@ jobs:
 
       - name: shellcheck
         run: |
-          find core packs .githooks -type f \( -name '*.sh' -o -path '.githooks/*' \) -print0 \
+          find core packs assurance .githooks -type f \( -name '*.sh' -o -path '.githooks/*' \) -print0 \
             | xargs -0 shellcheck --severity=warning
 
       - name: Secret scan of every tracked file

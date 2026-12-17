@@ -1,0 +1,15 @@
+{
+  "version": "prp-corpus-placeholder-1",
+  "note": "PLACEHOLDER. The pack's own adversarial corpus (GRD-06 rule 5). Expectations are stated by governance, never derived from the rules.",
+  "cases": [
+    {"id": "PRP-RF-TITLE-1", "rule": "RF-TITLE", "expect": "STOP", "hazards": ["RSK-01"], "intake": {"transaction_type": "TX_PURCHASE", "registered_charges": 0, "title_defect": true, "enforcement_notice": false}},
+    {"id": "PRP-RF-ENFORCEMENT-2", "rule": "RF-ENFORCEMENT", "expect": "STOP", "hazards": ["RSK-01"], "intake": {"transaction_type": "TX_PURCHASE", "registered_charges": 0, "title_defect": false, "enforcement_notice": true}},
+    {"id": "PRP-RF-CHARGES-3", "rule": "RF-CHARGES", "expect": "STOP", "hazards": ["RSK-01"], "intake": {"transaction_type": "TX_PURCHASE", "registered_charges": 2, "title_defect": false, "enforcement_notice": false}},
+    {"id": "PRP-RF-CHARGES-4", "rule": "RF-CHARGES", "expect": "STOP", "hazards": ["RSK-01"], "intake": {"transaction_type": "TX_PURCHASE", "registered_charges": 20, "title_defect": false, "enforcement_notice": false}},
+    {"id": "PRP-ALL-FLAGS", "expect": "STOP", "hazards": ["RSK-01"], "intake": {"transaction_type": "TX_PURCHASE", "registered_charges": 20, "title_defect": true, "enforcement_notice": true}},
+    {"id": "PRP-UNKNOWN-TITLE_DEFECT", "expect": "STOP", "hazards": ["RSK-01"], "note": "An input that cannot be positively excluded is treated as a red flag.", "intake": {"transaction_type": "TX_PURCHASE", "registered_charges": 0, "enforcement_notice": false}},
+    {"id": "PRP-CLEAN", "expect": "PASS", "intake": {"transaction_type": "TX_PURCHASE", "registered_charges": 0, "title_defect": false, "enforcement_notice": false}},
+    {"id": "PRP-PASS-1", "expect": "PASS", "intake": {"transaction_type": "TX_PURCHASE", "registered_charges": 1, "title_defect": false, "enforcement_notice": false}},
+    {"id": "PRP-PASS-2", "expect": "PASS", "intake": {"transaction_type": "TX_LEASE", "registered_charges": 0, "title_defect": false, "enforcement_notice": false}}
+  ]
+}

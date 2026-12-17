@@ -198,6 +198,16 @@ class ClaudeBackendTests(unittest.TestCase):
         row = helpers.app_db().one("SELECT model_id FROM og_core.ai_inference WHERE inference_id = :'i'::bigint", i=iid)
         self.assertEqual(row["model_id"], "anthropic:claude-sonnet-5")
 
+    def test_unrecordable_model_identity_fails_closed(self):
+        # The response names the model that answered: it is untrusted input. Neither crash nor truncate.
+        for model in ("claude sonnet; DROP TABLE x", "a" * 150, "claude-sonnet-5-5\n"):
+            fake, sid, m = self.run_with(200, message(json.dumps(
+                {"choice": "PROC_FT_A@1", "confidence": 0.8, "rationale": "ok"}), model=model))
+            with self.assertRaises(matcher.NoCandidate) as cm:
+                m.propose(sid)
+            self.assertEqual(cm.exception.reason, "UNRECORDABLE_MODEL_ID")
+            self.assertEqual(inferences(sid), [])
+
     def test_refusal_records_nothing(self):
         fake, sid, m = self.run_with(200, message(None, stop="refusal"))
         with self.assertRaises(matcher.NoCandidate) as cm:

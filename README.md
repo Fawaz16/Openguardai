@@ -77,11 +77,11 @@ This repository is built in the open, in sequence. Policy and risk analysis ship
 | **Phase 1** | **Research, Policy & Risk Foundation** — root-cause analysis, global operational benchmarks, UK software gap analysis, KPI/telemetry definitions, six non-negotiable guardrail policies, UK regulatory alignment matrix, tamper-evident audit standard, formal risk register. | ✅ **Live Now** |
 | **Phase 2** | **Universal Guarded Core** — deterministic PostgreSQL schema with the guardrails expressed as constraints and triggers; append-only hash-chained audit ledger with verification job; policy evaluation engine; pseudonymisation boundary; `Session_UUID` lifecycle. | ✅ **Built & tested** |
 | **Phase 3** | **Domain Pack #1 Reference Implementation** (`openguard-fasttrack-flow`) — structured intake, deterministic red-flag firewall, SOP matcher in the guidance plane, chair-capacity and nurse-ratio scheduler, HITL clinician sign-off console, live telemetry against the Phase 1 KPIs. | ✅ **Built & tested** — matcher, scheduler, sign-off console, telemetry, signed identity and corrections; placeholder clinical content only |
-| **Phase 4** | **Assurance & Adaptation** — adversarial evaluation harness (prompt injection, under-triage, drift), guardrail conformance test suite, DCB0129-aligned safety case template, and the Domain Pack authoring cookbook for Finance, Legal, Property and Logistics. | ⏳ Upcoming |
+| **Phase 4** | **Assurance & Adaptation** — adversarial evaluation harness (prompt injection, under-triage, drift), guardrail conformance test suite, DCB0129-aligned safety case template, and the Domain Pack authoring cookbook for Finance, Legal, Property and Logistics. | ✅ **Built & tested**: 43 adversarial cases held, conformance across five packs, the suite itself mutation-tested; found and fixed two defects; RSK-03 recorded as an open gap |
 
 ### Phase 2 — Universal Guarded Core, built
 
-- **[core/](core/README.md)** — the six guardrails and the tamper-evident audit standard implemented as PostgreSQL constraints, triggers and privilege boundaries, with an independent ledger verifier. 383 test assertions across 15 suites, including concurrency and tamper-detection tests. Phase 3 added database-verified signed identity (`012`) and sign-off corrections (`013`). Run `core/tests/run.sh`. Security policy and the Phase 2 Sentinel audit: [SECURITY.md](SECURITY.md).
+- **[core/](core/README.md)** — the six guardrails and the tamper-evident audit standard implemented as PostgreSQL constraints, triggers and privilege boundaries, with an independent ledger verifier. 403 test assertions across 16 suites, including concurrency and tamper-detection tests. Phase 3 added database-verified signed identity (`012`) and sign-off corrections (`013`); Phase 4 added clearance currency (`014`). Run `core/tests/run.sh`. Security policy and the Phase 2 Sentinel audit: [SECURITY.md](SECURITY.md).
 
 ### Phase 1 documents — live now
 
@@ -109,7 +109,7 @@ This repository is built in the open, in sequence. Policy and risk analysis ship
    | **Capacity and resource model** | The finite resources you allocate and the ratio locks that protect them (chairs per nurse, caseload per solicitor, exposure per underwriter). |
    | **HITL authority matrix** | Which authenticated, licensed role may sign off which action class — and what they are legally accountable for when they do. |
 
-5. **Run the Phase 4 conformance suite** (when published) against your Domain Pack before any live deployment. A Domain Pack that cannot pass the guardrail conformance tests is not a Domain Pack.
+5. **Run the [conformance suite](assurance/cookbook/README.md#5-run-conformance)** (`assurance/conformance/run.sh your-pack/`) against your Domain Pack before any live deployment. Start from the [authoring cookbook](assurance/cookbook/README.md) and its skeletons. A Domain Pack that cannot pass the guardrail conformance tests is not a Domain Pack.
 
 ### 4.2 Adaptation rule — the one that matters
 
@@ -140,7 +140,7 @@ Nothing in this repository transfers clinical, legal, or regulatory liability aw
 ├── CONTRIBUTING.md        the invariants a contribution must keep
 ├── .gitignore
 ├── .githooks/pre-commit   blocks secrets, keys and database dumps (enable: git config core.hooksPath .githooks)
-├── .github/workflows/     CI: Core suite, Pack conformance and app tests on PostgreSQL 14/16/17, shellcheck, secret scan
+├── .github/workflows/     CI: Core suite, Pack tests, conformance, mutation and adversarial harness on PostgreSQL 14/16/17, shellcheck, secret scan
 ├── docs/
 │   └── phase-1/
 │       ├── 01_RESEARCH_AND_DATA_ANALYSIS.md
@@ -156,6 +156,12 @@ Nothing in this repository transfers clinical, legal, or regulatory liability aw
 packs/
 └── openguard-fasttrack-flow/   Domain Pack #1: artefacts (placeholder), matcher, scheduler, console,
                                 telemetry, conformance, demo
+assurance/                     ← Phase 4
+├── conformance/               pack-agnostic guardrail conformance suite (GRD-06 rule 5)
+├── mutation/                  the conformance suite seen failing, check by check
+├── adversarial/               prompt injection, under-triage and drift harness; drift.py
+├── cookbook/                  Domain Pack authoring guide and four conforming skeletons
+└── safety-case/               DCB0129-aligned template, hazard log, evidence map, evidence.sh
 ```
 
 See [core/README.md](core/README.md) for the Core's scope boundary, its traceability back to the Phase 1 guardrail policies, and the Phase 2 exit criteria.
@@ -165,7 +171,15 @@ See [core/README.md](core/README.md) for the Core's scope boundary, its traceabi
 - **[packs/openguard-fasttrack-flow/](packs/openguard-fasttrack-flow/README.md)** — the four pack artefacts (GRD-06 rule 2); the SOP matcher (Claude, constrained to the closed set, with a deterministic stub); the ratio-locked chair scheduler; the HITL sign-off console, where every signature carries a token the database verifies; and live telemetry from the ledger. Conformance includes the 100% block-rate gate and a proof that the Pack cannot lower any Core control (GRD-06 rule 3). All clinical content is placeholder.
 - Try it: `packs/openguard-fasttrack-flow/demo.sh`. Test it: `conformance/run.sh` (22 assertions) and `tests/run.sh` (38 tests).
 
-Phase 4 introduces `assurance/`.
+### Phase 4 — Assurance & Adaptation, built
+
+- **[assurance/](assurance/README.md)**:
+  - **[conformance/](assurance/conformance/)**: the pack-agnostic guardrail conformance suite (GRD-06 rule 5). KPI-05 must be 100% over two corpora: the pack's own, which governance writes, and a generated boundary corpus.
+  - **[mutation/](assurance/mutation/README.md)**: the conformance suite seen failing at each check it relies on.
+  - **[adversarial/](assurance/adversarial/README.md)**: the evaluation harness for prompt injection, under-triage and drift, with 43 cases catalogued against hazards and guardrails. It found two real defects. One was under-triage by rule-set drift, fixed by Core migration `014`. The other was an unrecordable model identity, now refused by the matcher.
+  - **[cookbook/](assurance/cookbook/README.md)**: how to author a Domain Pack, with conforming skeletons for Finance, Legal, Property and Logistics.
+  - **[safety-case/](assurance/safety-case/README.md)**: the DCB0129-aligned safety case template (report, hazard log, evidence map) and `evidence.sh`, which records every suite's result at one commit.
+- **Open gap:** RSK-03 (allergy and contraindication conflict) is specified in doc 02 and **not implemented**. The hazard log records it as OPEN.
 
 ---
 

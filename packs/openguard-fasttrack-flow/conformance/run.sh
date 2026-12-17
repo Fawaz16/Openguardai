@@ -8,8 +8,9 @@
 #   E. enforcement may only go up (GRD-06 rule 3): the Pack is loaded by a login
 #      holding nothing but openguard_governance, pack.sql contains no statement
 #      that could change a control, and the Core's catalogue is byte-identical
-#      with and without the Pack
-#   A-D. conformance.sql
+#      with and without the Pack. Shared with every pack: assurance/conformance/enforcement.sh
+#   A-D. conformance.sql (this Pack's own content; the pack-agnostic suite is
+#      assurance/conformance/run.sh)
 # Environment: PG_BIN (PostgreSQL bin dir), OG_KEEP=1 (keep the cluster),
 #              FT_PACK_SQL (a pack file to test instead of pack.sql, e.g. a mutation).
 
@@ -21,6 +22,8 @@ CORE="$(cd "$PACK/../../core" && pwd)"
 PACK_SQL="${FT_PACK_SQL:-$PACK/pack.sql}"
 # shellcheck source=../../../core/lib/pg_env.sh
 source "$CORE/lib/pg_env.sh"
+# shellcheck source=../../../assurance/conformance/enforcement.sh
+source "$PACK/../../assurance/conformance/enforcement.sh"
 
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/ft-conformance.XXXXXX")"
 PORT="${FT_TEST_PORT:-54330}"
@@ -55,47 +58,13 @@ e_pass=0
 pass() { echo "PASS  $*" >&2; e_pass=$((e_pass + 1)); }
 
 # ---------------------------------------------------------------------------
-# E1. Static: the Pack is governed content and nothing else.
+# E. Enforcement may only go up (GRD-06 rule 3). Shared with every pack:
+#    assurance/conformance/enforcement.sh (static scan, governance-only load,
+#    catalogue fingerprint).
 # ---------------------------------------------------------------------------
-# Strip -- comments, then look for anything that changes structure, privilege or identity.
-stripped="$(sed -e 's/--.*$//' "$PACK_SQL")"
-forbidden='\b(CREATE|ALTER|DROP|GRANT|REVOKE|TRUNCATE|COPY|SECURITY[[:space:]]+DEFINER|SESSION[[:space:]]+AUTHORIZATION|session_replication_role|EXECUTE|LOAD|dblink|lo_import|pg_read_file)\b'
-if hits="$(grep -nEi "$forbidden" <<<"$stripped")"; then
-  echo "$hits" | sed 's/^/  /'
-  fail "pack.sql contains a statement that could change a Core control (GRD-06 rule 3)"
-fi
-pass "E1 pack.sql contains no DDL, grant, role switch or dynamic SQL"
-if grep -Ei '\bSET[[:space:]]+ROLE' <<<"$stripped" | grep -viqE '\bSET[[:space:]]+ROLE[[:space:]]+openguard_governance[[:space:]]*;'; then
-  fail "pack.sql switches to a role other than openguard_governance"
-fi
-pass "E1 pack.sql acts only as openguard_governance"
-
-# ---------------------------------------------------------------------------
-# E2. Load the Pack as a login that holds nothing but openguard_governance.
-# ---------------------------------------------------------------------------
-"${PSQL[@]}" -c "CREATE ROLE ft_pack_loader LOGIN NOINHERIT IN ROLE openguard_governance;"
-if ! PGUSER=ft_pack_loader "${PSQL[@]}" -f "$PACK_SQL" >"$WORK/pack.out" 2>&1; then
-  sed 's/^/  /' "$WORK/pack.out" | head -5
-  fail "the Pack does not load with governance privileges alone"
-fi
-pass "E2 the Pack loads through the governance role alone (no owner, no superuser)"
-
-# ---------------------------------------------------------------------------
-# E3. The Core's controls are byte-identical with and without the Pack.
-# ---------------------------------------------------------------------------
-PGDATABASE=ft_core_only "${PSQL[@]}" -f "$HERE/fingerprint.sql" >"$WORK/fp.core"
-"${PSQL[@]}" -f "$HERE/fingerprint.sql" >"$WORK/fp.pack"
-if ! diff -u "$WORK/fp.core" "$WORK/fp.pack" >"$WORK/fp.diff"; then
-  sed 's/^/  /' "$WORK/fp.diff" | head -20
-  fail "the Pack changed a Core control (GRD-06 rule 3: enforcement may only go up)"
-fi
-[[ "$(wc -l <"$WORK/fp.core")" -gt 500 ]] || fail "fingerprint is implausibly small; the check would be vacuous"
-pass "E3 Core catalogue identical with and without the Pack ($(wc -l <"$WORK/fp.core" | tr -d ' ') control lines)"
-[[ "$("${PSQL[@]}" -tA -c "SELECT count(*) FROM pg_db_role_setting")" == "0" ]] \
-  || fail "a database or role setting was added (could disable triggers for new sessions)"
-pass "E3 no database or role setting was added"
-[[ "$("${PSQL[@]}" -tA -c "SELECT mode FROM og_core.identity_policy")" =~ ^(ASSERTED|SIGNED)$ ]] || fail "identity policy missing"
-pass "E3 the identity policy is intact"
+og_e1_static "$PACK_SQL"
+og_e2_load ft_conformance "$PACK_SQL" "$WORK/pack.out"
+og_e3_catalog ft_core_only ft_conformance "$WORK"
 
 # ---------------------------------------------------------------------------
 # A-D. conformance.sql
