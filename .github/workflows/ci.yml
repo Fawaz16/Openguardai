@@ -38,6 +38,13 @@ jobs:
         # only. No secret, no network. If this ever needs one, something is wrong.
         run: bash core/tests/run.sh
 
+      - name: Domain Pack #1 conformance (incl. GRD-06 rule 3, enforcement only goes up)
+        run: bash packs/openguard-fasttrack-flow/conformance/run.sh
+
+      - name: Domain Pack #1 application tests (matcher, scheduler, console, telemetry)
+        # The Claude backend is exercised against a local fake server: no key, no network.
+        run: bash packs/openguard-fasttrack-flow/tests/run.sh
+
   hygiene:
     name: shell lint + secret scan
     runs-on: ubuntu-latest
@@ -50,7 +57,7 @@ jobs:
 
       - name: shellcheck
         run: |
-          find core .githooks -type f \( -name '*.sh' -o -path '.githooks/*' \) -print0 \
+          find core packs .githooks -type f \( -name '*.sh' -o -path '.githooks/*' \) -print0 \
             | xargs -0 shellcheck --severity=warning
 
       - name: Secret scan of every tracked file

@@ -50,15 +50,18 @@ Include the commit, the PostgreSQL version, reproduction steps, and what an atta
 
 ## Known and accepted
 
-These are deliberate properties of the Core at Phase 2, documented rather than fixed. Full detail is in [core/README.md §6](core/README.md#6-limits-and-deliberate-deviations).
+These are deliberate properties of the Core, documented rather than fixed. Full detail is in [core/README.md §6](core/README.md#6-limits-and-deliberate-deviations).
 
 | Property | Why it is this way | Mitigation / when it closes |
 |---|---|---|
-| Authentication is *asserted* by the application, not verified by the database | The identity provider (e.g. CIS2) verifies the person; the database binds one assertion to one transaction and logs it | Per-clinician logins or IdP tokens verified in-database: Phase 3 design question |
+| Identity is *asserted* until a deployment switches to SIGNED mode | Migration 012 verifies HMAC-signed IdP tokens in the database, but the Core starts in ASSERTED mode so it can be built and tested without an IdP | Register a key and call `og_core.require_signed_identity()`: a one-way switch. In SIGNED mode, asserted identity satisfies no guard |
+| A compromised application holding a fresh token chooses what that one authentication signs | Tokens are bound to a person and a single use, not to a specific session | One token = one signature, valid ≤ 300 s, and the denial or grant is ledgered. Binding tokens to a session scope is a possible future tightening |
+| Identity keys are readable by `openguard_owner` | The database must hold the HMAC key to verify | Owner is the deployment operator, who can already disable triggers (detected by the chain). No application role can read keys |
 | Superusers can disable triggers | Inherent to PostgreSQL | Tamper *evidence*: chain verification plus external anchors |
 | Verification run log is a local file | §3.2(b) requires a store separate from the ledger, and the right sink is deployment-specific | Point `--run-log` at a store the DB operator cannot edit |
 | No retention / expiry (§3.4) | Expiry must preserve chain verifiability; not yet designed | Required before any real data is held |
-| No sign-off corrections (§3.2(c)) | One terminal decision per session today | Correction event referencing the original: next Core increment |
+| A correction made after an action does not undo it | A committed action may already have happened physically | The correction is recorded and flagged `after_action`; the follow-up is a human act |
+| The token replay table grows without bound | Part of retention (§3.4) | Expired `jti` rows can be checkpointed with the ledger retention design |
 | Ledger appends are serialised | Gap-free sequence via a transaction-scoped advisory lock | Adequate for urgent-care volumes; not load-tested |
 | Test cluster uses `trust` auth | Unix socket in a private temp dir, no TCP listener, deleted on exit | Never reuse `run.sh` settings for a real cluster |
 
@@ -66,7 +69,8 @@ These are deliberate properties of the Core at Phase 2, documented rather than f
 
 - The synthetic principals, procedures and rule sets in `core/tests/fixtures/`. They are invented on purpose.
 - That a superuser can bypass a trigger. See above: the guarantee is detection.
-- That the Core does not stop a compromised identity provider from asserting a false principal (Limit 1).
+- That a compromised identity provider (which holds the signing key) can issue a token for any principal.
+- `packs/openguard-fasttrack-flow/app/idp_dev.py`, which issues tokens to anyone by design. It is a development stand-in and must never be deployed.
 - Clinical correctness of any Domain Pack content. That is a clinical-safety matter for the deploying organisation, not a software vulnerability.
 
 ## Audit history
@@ -85,3 +89,13 @@ Method adopted from the [sentinel-audit](https://github.com/Fawaz16/sentinel-aud
 | 6. CI | **Added:** `.github/workflows/ci.yml` with `permissions: contents: read`, a `pull_request` (not `pull_request_target`) trigger, `persist-credentials: false`, the guardrail suite on PostgreSQL 14/16/17, shellcheck, and the secret scan. |
 
 Suite: 293 → 308 assertions, all passing.
+
+### 2026-12 · Phase 3: signed identity, corrections, Pack boundary
+
+| Change | Test |
+|---|---|
+| **Core limit 1 closed (when SIGNED).** `migrations/012_signed_identity.sql`: HMAC-SHA256 tokens verified in plpgsql (RFC 4231 vectors), single-use `jti`, ≤ 300 s lifetime, audience check, keys unreadable by every application role, and a one-way ASSERTED → SIGNED ratchet. Unverified claims are never recorded as fact; a malformed token is ledgered only as its SHA-256. | `12_signed_identity` |
+| **Core limit 5 closed.** `migrations/013_decision_correction.sql`: append-only corrections held to the sign-off standard, one signature per authentication in both directions, actions follow the decision in force, KPI-03 keeps measuring the original verdict. | `13_decision_correction` |
+| **GRD-06 rule 3 enforced.** Pack conformance loads the Pack as a governance-only login, statically scans it, and requires the Core catalogue (597 lines) to be identical with and without it. | Pack conformance §E |
+
+Each new control was broken in a scratch copy and its test seen failing: signature check skipped, replay allowed, ratchet downgrade, SIGNED mode ignored, action ignoring a correction, double signature, and three Pack breaches (DDL in the Pack, a trigger bypass through `set_config`, a superuser-disabled trigger). Suite: 308 → 383 Core assertions; 22 Pack conformance assertions; 38 application tests.

@@ -2,7 +2,7 @@
 
 **Repository:** `Fawaz16/Openguardai`
 **Architect:** Fawaz Rufai Kunle
-**Phase:** 3 of 4 — Domain Pack #1 (**In progress**) · Phase 2 Built & tested · Phase 1 Live
+**Phase:** 3 of 4 — Domain Pack #1 (**Built & tested**, placeholder content) · Phase 2 Built & tested · Phase 1 Live
 **Licence:** MIT
 
 ---
@@ -76,12 +76,12 @@ This repository is built in the open, in sequence. Policy and risk analysis ship
 |---|---|---|
 | **Phase 1** | **Research, Policy & Risk Foundation** — root-cause analysis, global operational benchmarks, UK software gap analysis, KPI/telemetry definitions, six non-negotiable guardrail policies, UK regulatory alignment matrix, tamper-evident audit standard, formal risk register. | ✅ **Live Now** |
 | **Phase 2** | **Universal Guarded Core** — deterministic PostgreSQL schema with the guardrails expressed as constraints and triggers; append-only hash-chained audit ledger with verification job; policy evaluation engine; pseudonymisation boundary; `Session_UUID` lifecycle. | ✅ **Built & tested** |
-| **Phase 3** | **Domain Pack #1 Reference Implementation** (`openguard-fasttrack-flow`) — structured intake, deterministic red-flag firewall, SOP matcher in the guidance plane, chair-capacity and nurse-ratio scheduler, HITL clinician sign-off console, live telemetry against the Phase 1 KPIs. | 🚧 **In progress** — artefacts and conformance suite built; placeholder content only |
+| **Phase 3** | **Domain Pack #1 Reference Implementation** (`openguard-fasttrack-flow`) — structured intake, deterministic red-flag firewall, SOP matcher in the guidance plane, chair-capacity and nurse-ratio scheduler, HITL clinician sign-off console, live telemetry against the Phase 1 KPIs. | ✅ **Built & tested** — matcher, scheduler, sign-off console, telemetry, signed identity and corrections; placeholder clinical content only |
 | **Phase 4** | **Assurance & Adaptation** — adversarial evaluation harness (prompt injection, under-triage, drift), guardrail conformance test suite, DCB0129-aligned safety case template, and the Domain Pack authoring cookbook for Finance, Legal, Property and Logistics. | ⏳ Upcoming |
 
 ### Phase 2 — Universal Guarded Core, built
 
-- **[core/](core/README.md)** — the six guardrails and the tamper-evident audit standard implemented as PostgreSQL constraints, triggers and privilege boundaries, with an independent ledger verifier. 308 test assertions across 13 suites, including concurrency and tamper-detection tests. Run `core/tests/run.sh`. Security policy and the Phase 2 Sentinel audit: [SECURITY.md](SECURITY.md).
+- **[core/](core/README.md)** — the six guardrails and the tamper-evident audit standard implemented as PostgreSQL constraints, triggers and privilege boundaries, with an independent ledger verifier. 383 test assertions across 15 suites, including concurrency and tamper-detection tests. Phase 3 added database-verified signed identity (`012`) and sign-off corrections (`013`). Run `core/tests/run.sh`. Security policy and the Phase 2 Sentinel audit: [SECURITY.md](SECURITY.md).
 
 ### Phase 1 documents — live now
 
@@ -140,7 +140,7 @@ Nothing in this repository transfers clinical, legal, or regulatory liability aw
 ├── CONTRIBUTING.md        the invariants a contribution must keep
 ├── .gitignore
 ├── .githooks/pre-commit   blocks secrets, keys and database dumps (enable: git config core.hooksPath .githooks)
-├── .github/workflows/     CI: guardrail suite on PostgreSQL 14/16/17, shellcheck, secret scan (read-only token)
+├── .github/workflows/     CI: Core suite, Pack conformance and app tests on PostgreSQL 14/16/17, shellcheck, secret scan
 ├── docs/
 │   └── phase-1/
 │       ├── 01_RESEARCH_AND_DATA_ANALYSIS.md
@@ -154,14 +154,16 @@ Nothing in this repository transfers clinical, legal, or regulatory liability aw
     ├── audit/             independent ledger verifier, anchoring, scheduled verification job
     └── tests/             guardrail, concurrency and tamper-detection suites
 packs/
-└── openguard-fasttrack-flow/   Domain Pack #1: artefacts (placeholder content) and conformance
+└── openguard-fasttrack-flow/   Domain Pack #1: artefacts (placeholder), matcher, scheduler, console,
+                                telemetry, conformance, demo
 ```
 
 See [core/README.md](core/README.md) for the Core's scope boundary, its traceability back to the Phase 1 guardrail policies, and the Phase 2 exit criteria.
 
-### Domain Pack #1 — in progress
+### Phase 3 — Domain Pack #1, built
 
-- **[packs/openguard-fasttrack-flow/](packs/openguard-fasttrack-flow/README.md)** — the four pack artefacts (GRD-06 rule 2) and the conformance suite, which includes the 100% block-rate gate. All clinical content is placeholder. Run `packs/openguard-fasttrack-flow/conformance/run.sh`.
+- **[packs/openguard-fasttrack-flow/](packs/openguard-fasttrack-flow/README.md)** — the four pack artefacts (GRD-06 rule 2); the SOP matcher (Claude, constrained to the closed set, with a deterministic stub); the ratio-locked chair scheduler; the HITL sign-off console, where every signature carries a token the database verifies; and live telemetry from the ledger. Conformance includes the 100% block-rate gate and a proof that the Pack cannot lower any Core control (GRD-06 rule 3). All clinical content is placeholder.
+- Try it: `packs/openguard-fasttrack-flow/demo.sh`. Test it: `conformance/run.sh` (22 assertions) and `tests/run.sh` (38 tests).
 
 Phase 4 introduces `assurance/`.
 
