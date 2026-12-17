@@ -41,11 +41,16 @@ GRANT EXECUTE ON FUNCTION
   og_core.allocate_resource(bigint, text),
   og_core.transition_resource(text, text),
   og_core.set_shift(text, text, boolean),
-  og_core.class_capacity(text)
+  og_core.class_capacity(text),
+  og_core.authenticate_token(text, text, text),          -- 012: signed identity
+  og_core.identity_mode(),
+  og_core.correct_decision(bigint, text, text, integer, text),  -- 013: corrections
+  og_core.effective_decision(bigint)
 TO openguard_app;
 GRANT SELECT ON
   og_core.session, og_core.intake_value, og_core.intake_attribute,
   og_core.firewall_evaluation, og_core.ai_inference, og_core.hitl_decision,
+  og_core.decision_correction,
   og_core.action, og_core.allocation, og_core.resource, og_core.resource_class,
   og_core.staff_shift, og_core.approved_procedure, og_core.reason_code, og_core.principal
 TO openguard_app;
@@ -71,6 +76,12 @@ GRANT EXECUTE ON FUNCTION
   og_core.activate_rule_set(text),
   og_core.retire_rule_set(text),
   og_core.class_capacity(text),
+  og_core.authenticate_token(text, text, text),
+  og_core.identity_mode(),
+  og_core.require_signed_identity(),   -- one-way ratchet ASSERTED -> SIGNED
+  og_core.retire_idp_key(text),        -- removing a way in; never adding one
+  -- Not granted to any role: og_core.register_idp_key() (owner, at deployment),
+  -- and SELECT on og_core.idp_key (key secrets).
   og_core.valid_enum_values(text[])  -- pure; called by a CHECK constraint with the inserter's privileges
 TO openguard_governance;
 GRANT SELECT, INSERT         ON og_core.intake_attribute, og_core.reason_code, og_core.rule_set, og_core.resource TO openguard_governance;
@@ -101,5 +112,6 @@ GRANT SELECT ON ALL TABLES IN SCHEMA og_kpi TO openguard_verifier;
 GRANT USAGE ON SCHEMA og_core, og_ident TO openguard_reidentifier;
 GRANT EXECUTE ON FUNCTION
   og_core.authenticate(text, text, text, text),
+  og_core.authenticate_token(text, text, text),
   og_ident.reidentify(uuid, text)
 TO openguard_reidentifier;

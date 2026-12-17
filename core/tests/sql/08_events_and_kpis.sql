@@ -89,7 +89,8 @@ SELECT og_test.ok(
   (SELECT stops >= 1 AND passes >= 1 AND pass_with_fired_rule = 0 AND inference_after_stop = 0
      FROM og_kpi.kpi05_firewall_integrity),
   'KPI-05 integrity: no PASS with a fired rule, no inference after a STOP');
-SELECT og_test.ok((SELECT count(*) = 9 FROM og_kpi.kpi_summary), 'KPI summary reports all metrics and counter-metrics');
+-- 10 rows: the nine of migration 009 plus the sign-off corrections counter of 013.
+SELECT og_test.ok((SELECT count(*) = 10 FROM og_kpi.kpi_summary), 'KPI summary reports all metrics and counter-metrics');
 
 -- KPIs need no identifiers: the analytics role cannot see any and still computes them.
 SET ROLE openguard_verifier;

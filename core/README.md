@@ -1,7 +1,7 @@
 # `core/`: the Universal Guarded Core
 
 **Phase:** 2 of 4, Universal Guarded Core
-**Status:** ✅ Built and tested. 308 assertions across 13 suites, all passing. Security audit: [SECURITY.md](../SECURITY.md#audit-history).
+**Status:** ✅ Built and tested. 383 assertions across 15 suites, all passing. Phase 3 added signed identity (012) and sign-off corrections (013). Security audit: [SECURITY.md](../SECURITY.md#audit-history).
 **Specification:** [docs/phase-1/02_POLICY_AUDIT_AND_RISK_FRAMEWORK.md](../docs/phase-1/02_POLICY_AUDIT_AND_RISK_FRAMEWORK.md)
 
 ---
@@ -37,6 +37,8 @@ Phase 1 permits a control to be claimed as enforced only at **L1** (database sch
 | **GRD-03** Pseudonymisation | Identifiers sit in `og_ident`, where the guidance role has no USAGE. Intake has no text type, so free text can't carry identifiers. `Session_UUID` is random v4. Re-identification goes through one authorised, coded-purpose, fully logged function. Authentication can't be forged with a session variable. | privilege | `05` |
 | **GRD-04** Human sign-off | `action.decision_id` is NOT NULL with a foreign key. The sign-off trigger requires an authenticated human with a current registration and authority for the action class, and attribution is taken from the principal record. Rules: one decision per session, one decision per authentication (no bulk sign-off), and no ACCEPT on an injection-flagged candidate. | trigger: yes, no break-glass | `06` |
 | **GRD-05** Ratio locks | The allocation trigger locks the class row and checks `active ≤ staff × ratio`. An unset ratio refuses allocation. Classes are non-fungible. A staffing change re-evaluates the ratio and logs BREACH instead of hiding it. The state machine requires a named person to confirm READY. | trigger: yes | `07`, `ratio_race` |
+| **Signed identity** (012) | The identity provider signs a short-lived, single-use HMAC-SHA256 token; `og_core.authenticate_token()` verifies it in the database. Keys are readable by the owner only. ASSERTED → SIGNED is a one-way switch, and in SIGNED mode `authenticate()` refuses every call. | trigger + privilege | `12` |
+| **Sign-off corrections** (013, §3.2(c)) | A correction is an append-only record that references the original and is held to the sign-off standard. Actions follow the decision in force. One authentication signs one thing. | trigger: yes | `13` |
 | **Input bounds** (Sentinel audit) | Every argument to `authenticate()`, which runs before authentication and logs denials permanently, is shape-checked and bounded; a malformed value is stored only as its SHA-256. | function + table CHECK | `11` |
 | **GRD-06** Core/Pack boundary | The Core builds, runs and fails safe with no pack loaded. | n/a | `10` |
 | **§3.2** Tamper-evident ledger | REVOKE plus a trigger on UPDATE, DELETE and TRUNCATE. SHA-256 chaining is computed in-transaction, with a gap-free sequence. Canonical JSON is verified byte-identical across two implementations. There is an in-database verifier and an independent Python verifier with external anchors, and verification runs are logged outside the ledger. | trigger; detection where a superuser bypasses it | `01`, `02`, `verifier_tests` |
@@ -65,7 +67,9 @@ core/
 │   ├── 008_capacity       resources, state machine, ratio locks (GRD-05)
 │   ├── 009_kpi            KPIs from the ledger alone
 │   ├── 010_truncate_guards  statement-level guards for every append-only table
-│   └── 011_input_bounds   bounds every pre-authentication input that reaches the ledger
+│   ├── 011_input_bounds   bounds every pre-authentication input that reaches the ledger
+│   ├── 012_signed_identity  HMAC-signed IdP tokens verified in-database; ASSERTED -> SIGNED ratchet
+│   └── 013_decision_correction  append-only sign-off corrections; actions follow the decision in force
 ├── roles/
 │   ├── roles.sql          six NOLOGIN roles (cluster-level, idempotent)
 │   └── grants.sql         the entire privilege surface, in one reviewable file
@@ -97,17 +101,17 @@ Migrations are numbered SQL files rather than per-concern folders because they f
 | `openguard_verifier` | Read the ledger and KPIs | Write anything, including through a definer function |
 | `openguard_reidentifier` | Call the audited `reidentify()` | SELECT identifiers directly |
 
-Errors carry custom SQLSTATEs (`OG001` to `OG070`), catalogued in `migrations/001_foundation.sql`, so callers and tests can tell exactly which guard fired.
+Errors carry custom SQLSTATEs (`OG001` to `OG071`), catalogued in `migrations/001_foundation.sql` (with `OG032` added in 013 and `OG071` in 012), so callers and tests can tell exactly which guard fired.
 
 ## 6. Limits and deliberate deviations
 
 These are stated plainly so nobody mistakes the Core for more than it is.
 
-1. **Authentication is asserted, not verified, by the database.** The identity provider (in the NHS, CIS2) verifies the person. `og_core.authenticate()` records that assertion, binds it to one transaction and logs it. A fully compromised `openguard_app` login could assert any principal. Per-clinician database logins or signed IdP tokens verified in the database would close this, and are open design questions for Phase 3.
+1. **Identity is verified only in SIGNED mode.** *(Closed by 012, once switched on.)* With an identity key registered and `og_core.require_signed_identity()` called, every guard needs a token the database has verified; a compromised `openguard_app` login can no longer assert a principal. The Core still starts in ASSERTED mode so it can be built and tested without an IdP. What remains: a compromised application holding a fresh token chooses what that one authentication signs, and a compromised IdP can issue any token.
 2. **Superusers can bypass triggers.** That is inherent to PostgreSQL. The guarantee is tamper *evidence*: the chain detects alteration, and only an **external anchor** detects a consistent rewrite of the whole chain or truncation of its tail. `anchor.sh` prints the head. Publishing it somewhere the operator can't rewrite is a deployment responsibility, and nothing here does it for you.
 3. **The verification run log is a file.** §3.2(b) requires a store separate from the ledger. A deployment must point `--run-log` at a sink the database operator can't edit.
 4. **Retention (§3.4) is not implemented.** Expiry that preserves chain verifiability, such as checkpointed segments, has to be designed before any real data is held.
-5. **Sign-off corrections (§3.2(c)) are not implemented.** Today a session has exactly one terminal decision. A correction event that references the original is the next step.
+5. **Corrections after an action do not undo it.** *(Corrections themselves: closed by 013.)* A correction made after the action was committed is recorded and flagged `after_action`, but the action stands: reversing something that may already have happened physically is a human act.
 6. **KPI-05 shows integrity, not the true block rate.** The ledger proves the firewall acted consistently with its rules and that no stopped session reached the model. Proving a 100% block rate needs ground truth: the Phase 4 adversarial corpus.
 7. **Ledger appends are serialised.** A transaction-scoped advisory lock keeps the sequence gap-free, which caps write throughput and requires READ COMMITTED callers. That is the right trade-off for urgent-care volumes, but it has not been load-tested.
 8. **Stricter than specified, where §3.2 left room** (GRD-06 permits stricter):

@@ -1,0 +1,18 @@
+{
+  "_comment": "PLACEHOLDER content. Guidance-plane input only: what the matcher may tell the model about each approved procedure. It carries no authority. A card for a procedure that is not ACTIVE in og_core.approved_procedure is ignored, and the database refuses any candidate outside the approved library. Real cards are authored by clinical governance under change control. Criteria use projected intake attributes only.",
+  "version": "cards-placeholder-1",
+  "cards": {
+    "PROC_FT_A": {
+      "summary": "Placeholder seated procedure A.",
+      "criteria": {"presenting_category": ["CAT_A"], "age_band": ["AGE_18_64", "AGE_65_PLUS"], "severity_index_max": 5}
+    },
+    "PROC_FT_B": {
+      "summary": "Placeholder seated procedure B.",
+      "criteria": {"presenting_category": ["CAT_B"], "age_band": ["AGE_18_64"], "severity_index_max": 7}
+    },
+    "PROC_FT_OLD": {
+      "summary": "Retired placeholder. Present here to show that a card cannot revive a retired procedure.",
+      "criteria": {"presenting_category": ["CAT_C"], "severity_index_max": 7}
+    }
+  }
+}
